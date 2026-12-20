@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="zh-CN" class="boot-loading">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#050507" />
+    <meta
+      name="description"
+      content="为你点亮一棵圣诞树 · 金色粒子圣诞树互动网页，支持散开星河、烟花、流星、雪花、许愿与背景音乐。"
+    />
+    <title>为你点亮一棵圣诞树 · Golden Christmas</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <style>
+      /* 首屏启动保护：外部样式与 JS 尚未就绪时只显示纯色加载层，避免设置面板等未样式化内容闪现。 */
+      html.boot-loading,
+      html.boot-loading body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #040406;
+      }
+      html.boot-loading #app > :not(#loading) {
+        visibility: hidden !important;
+      }
+      html.boot-loading #loading {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        background: #040406;
+        color: rgba(244, 231, 209, 0.5);
+        font: 12px/1.5 "Microsoft YaHei", sans-serif;
+        letter-spacing: 0.3em;
+      }
+      html.boot-loading .loading-star {
+        color: #ffd27a;
+        font-size: 16px;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-DicOyJXR.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D8ldD2Fq.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="金色粒子圣诞树 3D 场景"></canvas>
+      <div id="atmosphere" aria-hidden="true"></div>
+      <canvas id="ambience" aria-hidden="true"></canvas>
+      <div id="vignette" aria-hidden="true"></div>
+      <div id="grain" aria-hidden="true"></div>
+      <div id="birthFlash" class="birth-flash" aria-hidden="true"></div>
+
+      <!-- 树顶星的屏幕交互热区 -->
+      <button id="starHit" class="star-hit" aria-label="点击树顶星许愿" title="向星星许愿">
+        <span></span>
+      </button>
+
+      <div id="titleWrap" class="title-wrap" aria-live="polite">
+        <div id="mainTitle" class="main-title">Merry Christmas</div>
+        <span id="titleInk" class="title-ink" aria-hidden="true"></span>
+        <div id="subTitle" class="sub-title">为你点亮一棵圣诞树</div>
+      </div>
+      <div id="fireworkCopy" class="firework-copy" aria-hidden="true"></div>
+
+      <header class="topbar" id="topbar">
+        <div class="top-hint">
+          <span class="hint-dot"></span>
+          <span id="topHint">点击 散开 / 聚拢&nbsp;&nbsp;·&nbsp;&nbsp;拖动 旋转</span>
+          <span id="sharedBadge" class="shared-badge" hidden>只读分享</span>
+        </div>
+        <div class="top-actions">
+          <button id="musicBtn" class="icon-btn" aria-label="播放或暂停背景音乐" title="背景音乐">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 18V5l10-2v13" />
+              <circle cx="6.5" cy="18" r="2.5" />
+              <circle cx="16.5" cy="16" r="2.5" />
+            </svg>
+            <span class="music-wave" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
+          <button id="fullBtn" class="icon-btn" aria-label="全屏" title="全屏">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
+            </svg>
+          </button>
+          <button id="shareBtn" class="icon-btn" aria-label="生成分享海报" title="分享">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="18" cy="5" r="2.4" />
+              <circle cx="6" cy="12" r="2.4" />
+              <circle cx="18" cy="19" r="2.4" />
+              <path d="M8.1 10.9l7.8-4.7M8.1 13.1l7.8 4.7" />
+            </svg>
+          </button>
+          <button id="settingsBtn" class="icon-btn" aria-label="打开设置" title="设置">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+              <circle cx="16" cy="7" r="2" />
+              <circle cx="8" cy="17" r="2" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="bottom-bar" id="bottomBar">
+        <button id="scatterBtn" class="pill-btn">
+          <span class="pill-star">✦</span>
+          <span id="scatterLabel">散开成星河</span>
+        </button>
+        <div class="bottom-tip" id="bottomTip">拖动旋转 · 滚轮缩放 · 点击树身散开</div>
+      </div>
+
+      <!-- 夜景设置面板 -->
+      <aside id="settingsPanel" class="settings-panel" aria-hidden="true" aria-label="小设置">
+        <div class="panel-head">
+          <div class="panel-title"><span class="panel-spark">✦</span> 小设置</div>
+          <button id="closeSettings" class="panel-close" aria-label="关闭设置">×</button>
+        </div>
+        <div class="panel-scroll">
+          <p id="sharedViewNotice" class="shared-view-notice">只读分享页 · 主副标题、开场祝福、音乐与回忆内容不可修改，其余体验正常可用。</p>
+          <section class="panel-section">
+            <div class="section-kicker">颜色</div>
+            <div class="theme-row">
+              <span>主题色</span>
+              <span id="themeName" class="theme-name">鎏金</span>
+            </div>
+            <div id="swatches" class="swatches" role="group" aria-label="主题色"></div>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-kicker">灯串</div>
+            <div id="lightsSeg" class="segmented" role="group" aria-label="灯串颜色">
+              <button data-lights="warm" class="active">暖白</button>
+              <button data-lights="gold">金色</button>
+              <button data-lights="color">彩色</button>
+              <button data-lights="ice">冰蓝</button>
+              <button data-lights="rose">玫瑰</button>
+              <button data-lights="emerald">翡翠</button>
+              <button data-lights="violet">紫晶</button>
+              <button data-lights="sunset">落日</button>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-kicker">背景</div>
+            <div id="bgModeSeg" class="segmented" role="group" aria-label="背景模式">
+              <button data-bg-mode="scene" class="active">北欧场景</button>
+              <button data-bg-mode="solid">纯色背景</button>
+            </div>
+            <div id="bgColorRow" class="bg-color-row hidden">
+              <div class="theme-row">
+                <span>背景色</span>
+                <span id="bgColorName" class="theme-name">深夜蓝</span>
+              </div>
+              <div id="bgSwatches" class="swatches bg-swatches" role="group" aria-label="纯色背景颜色"></div>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-kicker">文字</div>
+            <label class="field-label" for="inputMain">主标题</label>
+            <input id="inputMain" class="text-input" type="text" maxlength="28" value="Merry Christmas" />
+            <label class="field-label" for="inputSub">副标题</label>
+            <input id="inputSub" class="text-input" type="text" maxlength="28" value="为你点亮一棵圣诞树" />
+            <label class="field-label" for="inputFireText">开场烟花文字</label>
+            <input id="inputFireText" class="text-input" type="text" maxlength="80" value="To：亲爱的你/冬日浪漫加载完毕/愿平安与欢喜/一直落在你的身上/圣诞快乐！" />
+            <p class="field-help">多句用 / 隔开，最多显示 5 行；宽屏时显示在树右侧</p>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-kicker">显示</div>
+            <div class="display-toggle-list">
+              <label class="display-toggle">
+                <span>开场烟花文字</span>
+                <input id="toggleFireText" type="checkbox" checked />
+                <i class="toggle-track" aria-hidden="true"></i>
+              </label>
+              <label class="display-toggle">
+                <span>主标题</span>
+                <input id="toggleMainTitle" type="checkbox" checked />
+                <i class="toggle-track" aria-hidden="true"></i>
+              </label>
+              <label class="display-toggle">
+                <span>副标题</span>
+                <input id="toggleSubTitle" type="checkbox" checked />
+                <i class="toggle-track" aria-hidden="true"></i>
+              </label>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-kicker">手势</div>
+            <div class="display-toggle-list">
+              <label class="display-toggle">
+                <span>手势交互</span>
+                <input id="toggleGesture" type="checkbox" />
+                <i class="toggle-track" aria-hidden="true"></i>
+              </label>
+            </div>
+            <p class="field-help">开启后打开摄像头，用张开的手掌、握拳和不同手指数控制圣诞树与回忆星河。摄像头画面仅在本机处理。</p>
+            <button id="gestureGuideSettingsBtn" class="gesture-guide-link" type="button">查看手势操作说明 <span aria-hidden="true">→</span></button>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-kicker">氛围</div>
+            <div class="range-label"><span>雪量</span><span id="snowValue" class="range-value">适中</span></div>
+            <input id="snowRange" class="range" type="range" min="0" max="100" value="55" />
+          </section>
+
+          <section class="panel-section">
+            <div class="section-kicker">烟花</div>
+            <div id="fireworkSeg" class="segmented" role="group" aria-label="烟花颜色模式">
+              <button data-fw="random" class="active">随机</button>
+              <button data-fw="theme">跟随主题</button>
+              <button data-fw="custom">自定色</button>
+            </div>
+            <label id="fwColorRow" class="color-line hidden">
+              <span>烟花颜色</span>
+              <input id="fwColor" type="color" value="#ffc65c" />
+            </label>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-kicker">音乐</div>
+            <div class="music-upload-row">
+              <button id="musicUploadBtn" class="music-upload-btn" type="button">＋ 上传音乐</button>
+              <span id="musicUploadCount" class="music-upload-count">歌单 13 / 15 首</span>
+              <input id="musicFileInput" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.oga,.flac,.wav,.weba,.opus,.webm" multiple hidden />
+            </div>
+            <p class="field-help music-upload-help">歌单最多保存 15 首音乐（内置歌曲也计入）；支持 MP3 / M4A / OGG / FLAC / WAV。点击歌曲旁的「编辑」可修改歌名和歌手。</p>
+            <div id="trackList" class="track-list"></div>
+            <p id="musicLibraryHelp" class="field-help">曲终自动播放下一首</p>
+            <div class="volume-row">
+              <button id="muteBtn" class="mini-btn" aria-label="静音">♪</button>
+              <input id="volumeRange" class="range volume-range" type="range" min="0" max="100" value="48" />
+              <span id="volumeValue" class="volume-value">48</span>
+            </div>
+          </section>
+
+          <div class="panel-foot">MERRY CHRISTMAS · 愿你的心愿都有回响</div>
+        </div>
+      </aside>
+      <div id="panelScrim" class="panel-scrim"></div>
+
+      <!-- 许愿浮层 -->
+      <div id="wishModal" class="modal" aria-hidden="true">
+        <div class="modal-card wish-card">
+          <button id="wishClose" class="modal-close" aria-label="关闭许愿">×</button>
+          <div class="wish-star">✦</div>
+          <div class="modal-kicker">MAKE A WISH</div>
+          <h2>向树顶的星星许个愿</h2>
+          <p class="modal-desc">写下此刻心里最想实现的事，让星光替你收好。</p>
+          <input id="wishInput" class="wish-input" type="text" maxlength="50" placeholder="愿新的一年，平安喜乐…" />
+          <button id="wishSubmit" class="wish-submit">点亮心愿 <span>✦</span></button>
+          <div id="wishHistory" class="wish-history"></div>
+        </div>
+      </div>
+
+      <!-- 编辑音乐信息 -->
+      <div id="trackEditModal" class="modal" aria-hidden="true">
+        <div class="modal-card music-edit-card" role="dialog" aria-modal="true" aria-labelledby="trackEditHeading">
+          <button id="trackEditClose" class="modal-close" type="button" aria-label="关闭编辑音乐">×</button>
+          <div class="modal-kicker">EDIT TRACK</div>
+          <h2 id="trackEditHeading">编辑音乐信息</h2>
+          <label class="music-edit-field">
+            <span>歌曲名</span>
+            <input id="trackEditTitle" type="text" maxlength="80" placeholder="输入歌曲名" autocomplete="off" />
+          </label>
+          <label class="music-edit-field">
+            <span>歌手</span>
+            <input id="trackEditArtist" type="text" maxlength="60" placeholder="输入歌手" autocomplete="off" />
+          </label>
+          <p class="music-edit-note">仅修改歌单中的显示信息，不会改变音频文件。</p>
+          <button id="trackEditSave" class="wish-submit music-edit-save" type="button">保存修改</button>
+        </div>
+      </div>
+
+      <!-- 手势操作说明 -->
+      <div id="gestureGuideModal" class="modal gesture-guide-modal" aria-hidden="true">
+        <div class="modal-card gesture-guide-card" role="dialog" aria-modal="true" aria-labelledby="gestureGuideHeading">
+          <button id="gestureGuideClose" class="modal-close" type="button" aria-label="关闭手势操作说明">×</button>
+          <div class="modal-kicker">GESTURE GUIDE</div>
+          <h2 id="gestureGuideHeading">手势操作说明</h2>
+          <p class="gesture-guide-intro">手掌完整入镜、面向镜头，按当前所在界面做对应手势即可。当前界面的说明会高亮显示。</p>
+          <div class="gesture-guide-sections">
+            <section class="gesture-guide-section" data-guide-mode="tree">
+              <div class="gesture-guide-section-head">
+                <h3><span>01</span> 圣诞树</h3>
+                <span class="gesture-guide-current">当前界面</span>
+              </div>
+              <ul class="gesture-guide-list">
+                <li><span class="gg-gesture">张开手掌</span><span class="gg-action">左右移动 → 旋转圣诞树</span></li>
+                <li><span class="gg-gesture">握拳后张开</span><span class="gg-action">单手握拳保持约 0.2 秒再张开 → 散开成星河</span></li>
+              </ul>
+            </section>
+            <section class="gesture-guide-section" data-guide-mode="galaxy">
+              <div class="gesture-guide-section-head">
+                <h3><span>02</span> 星河</h3>
+                <span class="gesture-guide-current">当前界面</span>
+              </div>
+              <ul class="gesture-guide-list">
+                <li><span class="gg-gesture">单手 1–4 指</span><span class="gg-action">选择第 1–4 段回忆</span></li>
+                <li><span class="gg-gesture">单手五指</span><span class="gg-action">选择第 5 段回忆</span></li>
+                <li><span class="gg-gesture">一只手掌张开</span><span class="gg-action">另一只手伸 1–4 指 → 选择第 6–9 段回忆</span></li>
+                <li><span class="gg-gesture">双手握拳</span><span class="gg-action">聚拢回圣诞树</span></li>
+              </ul>
+              <p class="gesture-guide-more">进入星河时先改变手势，避免把刚才张开的手掌当成选择指令。</p>
+            </section>
+            <section class="gesture-guide-section" data-guide-mode="memory">
+              <div class="gesture-guide-section-head">
+                <h3><span>03</span> 回忆星河</h3>
+                <span class="gesture-guide-current">当前界面</span>
+              </div>
+              <ul class="gesture-guide-list">
+                <li><span class="gg-gesture">张开手掌移动</span><span class="gg-action">漫游回忆星河</span></li>
+                <li><span class="gg-gesture">手掌靠近 / 远离</span><span class="gg-action">放大 / 缩小</span></li>
+                <li><span class="gg-gesture">拇指、食指捏合</span><span class="gg-action">打开下一张回忆；松开手指关闭照片</span></li>
+                <li><span class="gg-gesture">单手握拳约 0.65 秒</span><span class="gg-action">返回星河</span></li>
+              </ul>
+            </section>
+          </div>
+          <p class="gesture-guide-tip">提示：光线充足、手掌完整出现在画面内时识别更准确；打开设置、歌单、说明等浮层时，手势会暂时停用。</p>
+        </div>
+      </div>
+
+      <!-- 开场 -->
+      <div id="intro" class="intro" role="button" tabindex="0" aria-label="点击任意处，进入圣诞树">
+        <div class="intro-glow" aria-hidden="true"></div>
+        <div class="intro-inner">
+          <p class="intro-eyebrow">A LITTLE CHRISTMAS WISH</p>
+          <h1>为你点亮<br /><em>一棵圣诞树</em></h1>
+          <div class="intro-rule"><i></i><b>✦</b><i></i></div>
+          <p class="intro-sub">愿漫天的金色星屑，替我把祝福送到你身边</p>
+          <div class="intro-cta">
+            <span class="cta-ring"></span>
+            <span>轻触任意处 · 点亮圣诞夜</span>
+          </div>
+        </div>
+        <div class="intro-corner">MERRY<br />CHRISTMAS</div>
+      </div>
+
+      <div id="toast" class="toast" aria-live="polite"></div>
+      <div id="loading" class="loading">
+        <span class="loading-star">✦</span>
+        <span>正在收集星光…</span>
+      </div>
+
+      <!-- 行星照片星河 -->
+      <div id="memory" class="memory" aria-hidden="true" aria-label="回忆星河">
+        <canvas id="memoryCanvas" aria-label="回忆星河 3D 场景"></canvas>
+        <div class="memory-scrim" aria-hidden="true"></div>
+        <div class="memory-burst" id="memoryBurst" aria-hidden="true"></div>
+        <div class="memory-actions">
+          <button id="memoryAdd" class="memory-action memory-settings-action" type="button" aria-label="打开回忆星河设置" title="回忆星河设置">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h7M15 7h5M4 17h4M12 17h8" />
+              <circle cx="13" cy="7" r="2" />
+              <circle cx="10" cy="17" r="2" />
+            </svg>
+            <span>回忆设置</span>
+          </button>
+          <button id="memoryClose" class="memory-action memory-close" type="button" aria-label="返回星系" title="返回星系">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14.5 5.5 8 12l6.5 6.5" />
+              <path d="M8.5 12H20" />
+            </svg>
+          </button>
+        </div>
+        <div id="memoryImport" class="memory-import" aria-hidden="true">
+          <div class="memory-import-card" role="dialog" aria-modal="true" aria-labelledby="memoryImportTitle">
+            <div class="memory-import-head">
+              <div class="memory-import-heading">
+                <p class="memory-import-kicker">MEMORY CONSTELLATION · SETTINGS</p>
+                <h3 id="memoryImportTitle">回忆星河</h3>
+                <p class="memory-import-sub">选择一颗回忆玻璃球，替换照片、编辑文字，或调整整片星河的光球大小。</p>
+              </div>
+              <button id="memoryImportClose" class="memory-import-close" type="button" aria-label="关闭">×</button>
+            </div>
+            <div class="memory-settings-tabs" role="tablist" aria-label="回忆星河设置页面">
+              <button id="memoryTabGallery" class="memory-settings-tab active" type="button" role="tab" aria-selected="true" aria-controls="memoryGalleryPage">
+                照片图集 <span id="memoryTabGalleryCount">50</span>
+              </button>
+              <button id="memoryTabEdit" class="memory-settings-tab" type="button" role="tab" aria-selected="false" aria-controls="memoryEditPage">
+                添加 / 编辑照片
+              </button>
+            </div>
+            <div id="memorySettingsScroll" class="memory-import-scroll">
+              <section id="memoryGalleryPage" class="memory-settings-page active" role="tabpanel" aria-labelledby="memoryTabGallery">
+                <div class="memory-panel-section">
+                  <div class="memory-panel-section-head">
+                    <span class="section-kicker">回忆图集</span>
+                    <span id="memoryGalleryCount" class="memory-panel-count">50 枚</span>
+                  </div>
+                  <div class="memory-size-row">
+                    <span class="memory-size-label">玻璃球大小</span>
+                    <input id="memoryOrbSize" class="memory-size-range" type="range" min="60" max="150" step="5" value="100" aria-label="照片玻璃球大小" />
+                    <output id="memoryOrbSizeValue" class="memory-size-value">100%</output>
+                  </div>
+                  <p class="memory-import-section-help">点击照片进入添加 / 编辑页面；点击右上角 × 可以删减这颗回忆，至少保留 1 颗。</p>
+                  <div id="memoryGalleryGrid" class="memory-gallery-grid" aria-label="回忆星河照片图集"></div>
+                </div>
+              </section>
+              <section id="memoryEditPage" class="memory-settings-page" role="tabpanel" aria-labelledby="memoryTabEdit">
+                <div class="memory-panel-section">
+                  <button id="memoryEditBack" class="memory-edit-back" type="button">← 返回照片图集</button>
+                  <div class="memory-panel-section-head">
+                    <span class="section-kicker">编辑选中的回忆</span>
+                    <span id="memorySelectedLabel" class="memory-panel-count">第 1 枚 / 50</span>
+                  </div>
+                  <p class="memory-import-upload-help">点击下方照片框即可上传或更换照片</p>
+                  <button id="memoryImportPick" class="memory-import-pick" type="button" aria-label="点击上传或更换照片">
+                    <span id="memoryImportHint">＋ 添加或更换这张照片</span>
+                    <img id="memoryImportPreview" alt="" />
+                    <span class="memory-import-pick-note">点击图片更换照片</span>
+                  </button>
+                  <p id="memoryImportExif" class="memory-import-exif" aria-live="polite" hidden></p>
+                  <label class="memory-field">
+                    <span>拍摄时间</span>
+                    <input id="memoryImportTime" type="datetime-local" />
+                  </label>
+                  <label class="memory-field">
+                    <span>拍摄地点</span>
+                    <input id="memoryImportPlace" type="text" maxlength="30" placeholder="例如：哈尔滨 · 中央大街" />
+                  </label>
+                  <label class="memory-field">
+                    <span>一句话描述</span>
+                    <input id="memoryImportDesc" type="text" maxlength="15" placeholder="不超过 15 个字" />
+                  </label>
+                  <p id="memoryImportCount" class="memory-import-count">0 / 15</p>
+                  <p class="memory-import-note">保存时只会替换选中的那颗玻璃球，照片会继续以粒子光球形态展示，不会新增第 51 颗。</p>
+                </div>
+              </section>
+            </div>
+            <div class="memory-panel-foot">
+              <span class="memory-panel-foot-note">只替换选中一颗 · 图集可删减</span>
+              <button id="memoryImportAdd" class="memory-import-add" type="button">保存这颗回忆</button>
+            </div>
+            <div id="memoryDeleteConfirm" class="memory-delete-confirm" role="alertdialog" aria-hidden="true" aria-labelledby="memoryDeleteTitle">
+              <div class="memory-delete-copy">
+                <strong id="memoryDeleteTitle">删除这颗回忆？</strong>
+                <span id="memoryDeleteName">删除后不可恢复</span>
+              </div>
+              <div class="memory-delete-actions">
+                <button id="memoryDeleteCancel" class="memory-delete-cancel" type="button">取消</button>
+                <button id="memoryDeleteConfirmBtn" class="memory-delete-ok" type="button">删除</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="memoryPhotoViewer" class="memory-photo-viewer" aria-hidden="true">
+          <div class="memory-polaroid" role="dialog" aria-modal="true" aria-label="回忆照片">
+            <button id="memoryPhotoClose" class="memory-photo-close" type="button" aria-label="关闭照片">×</button>
+            <div class="memory-polaroid-image-wrap">
+              <img id="memoryPhotoImage" alt="" />
+            </div>
+            <div class="memory-polaroid-caption">
+              <p id="memoryPhotoDesc" class="memory-polaroid-desc"></p>
+              <p id="memoryPhotoTime" class="memory-polaroid-meta"></p>
+              <p id="memoryPhotoPlace" class="memory-polaroid-meta"></p>
+            </div>
+          </div>
+        </div>
+        <input id="memoryFile" type="file" accept="image/*" hidden />
+      </div>
+
+      <div id="gestureHud" class="gesture-hud" aria-hidden="true">
+        <div class="gesture-hud-cam">
+          <video id="gestureVideo" autoplay muted playsinline></video>
+          <span class="gesture-hud-live"><i></i> 手势</span>
+          <span id="gestureHands" class="gesture-hands none">0 手</span>
+        </div>
+        <button id="gestureClose" class="gesture-hud-close" type="button" aria-label="关闭手势交互">关闭手势交互</button>
+        <div class="gesture-hud-info">
+          <div class="gesture-hud-top">
+            <span id="gesturePose" class="gesture-pose">等待手掌进入画面</span>
+            <span id="gestureMode" class="gesture-mode">圣诞树</span>
+          </div>
+          <p id="gestureStatus" class="gesture-status">摄像头未开启</p>
+          <p id="gestureHint" class="gesture-hint">张开手掌左右移动 · 握拳后再张开</p>
+          <button id="gestureGuideBtn" class="gesture-hud-guide" type="button">查看手势说明</button>
+        </div>
+      </div>
+
+      <div id="musicDock" class="music-dock">
+        <button
+          id="musicPickerBtn"
+          class="music-dock-btn"
+          type="button"
+          aria-label="打开背景音乐歌单"
+          aria-expanded="false"
+          aria-controls="musicPickerPanel"
+        >
+          <span class="music-dock-icon" aria-hidden="true">♫</span>
+          <span class="music-dock-copy">
+            <span class="music-dock-kicker">背景音乐</span>
+            <span id="musicDockTitle" class="music-dock-title">圣诞星 (feat. 杨瑞代)</span>
+          </span>
+          <span class="music-dock-chevron" aria-hidden="true">⌃</span>
+        </button>
+      </div>
+
+      <div id="musicPickerScrim" class="music-picker-scrim" aria-hidden="true"></div>
+
+      <div
+        id="musicPickerPanel"
+        class="music-picker-panel"
+        role="dialog"
+        aria-label="背景音乐歌单"
+        aria-hidden="true"
+      >
+        <div class="music-picker-head">
+          <div>
+            <div class="music-picker-kicker">PLAYLIST</div>
+            <div class="music-picker-heading">背景音乐</div>
+          </div>
+          <button id="musicPickerClose" class="music-picker-close" type="button" aria-label="关闭歌单">×</button>
+        </div>
+        <div class="music-picker-now">
+          <span id="musicPickerTitle" class="music-picker-title">圣诞星 (feat. 杨瑞代)</span>
+          <span id="musicPickerArtist" class="music-picker-artist">周杰伦</span>
+        </div>
+        <div class="music-picker-controls">
+          <button id="musicPickerPrev" class="music-picker-control" type="button" aria-label="上一首" title="上一首">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M18 6l-9 6 9 6" /></svg>
+          </button>
+          <button id="musicPickerToggle" class="music-picker-control primary" type="button" aria-label="播放背景音乐" title="播放">
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+          </button>
+          <button id="musicPickerNext" class="music-picker-control" type="button" aria-label="下一首" title="下一首">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5v14M6 6l9 6-9 6" /></svg>
+          </button>
+          <button id="musicPickerMute" class="music-picker-control music-picker-mute" type="button" aria-label="静音" title="静音">♪</button>
+        </div>
+        <div id="musicPickerList" class="track-list music-picker-list"></div>
+        <div class="music-picker-foot">选择曲目立即切换 · 曲终自动播放下一首</div>
+      </div>
+
+      <!-- 分享海报 -->
+      <div id="shareModal" class="modal share-modal" aria-hidden="true">
+        <div class="modal-card share-shell" role="dialog" aria-modal="true" aria-labelledby="shareHeading">
+          <button id="shareClose" class="modal-close share-close" type="button" aria-label="关闭分享">×</button>
+
+          <div id="shareIntro" class="share-stage">
+            <div class="share-kicker">SHARE THE MOMENT</div>
+            <h2 id="shareHeading" class="share-heading">把这一刻分享出去</h2>
+            <p class="share-lead">
+              保存当前主副标题、开场祝福、音乐和回忆星河，生成一个带权限密钥的只读网页，再配上海报发给想分享的人。
+            </p>
+            <div class="share-summary">
+              <span><i>✦</i> <b id="shareSummaryTracks">0</b> 首音乐</span>
+              <span><i>✦</i> <b id="shareSummaryPhotos">0</b> 张回忆</span>
+              <span><i>✦</i> 只读分享页</span>
+            </div>
+            <p class="share-lock-note">
+              访客可以正常浏览圣诞树、星河与回忆，并互动、许愿、播放音乐；但无法修改主副标题、开场祝福、音乐与回忆星河图片。
+            </p>
+            <button id="shareStart" class="share-primary" type="button">
+              <span class="share-primary-star">✦</span>
+              保存并生成分享海报
+            </button>
+            <p class="share-footnote">分享链接内含独立权限密钥；没有链接或二维码的人无法打开这份快照。</p>
+          </div>
+
+          <div id="shareWorking" class="share-stage share-working" hidden>
+            <span class="share-spinner" aria-hidden="true"></span>
+            <h2 class="share-heading">正在保存你的圣诞心意…</h2>
+            <p class="share-lead">正在加密上传当前文字、音乐与回忆星河，并绘制分享海报。</p>
+          </div>
+
+          <div id="shareError" class="share-stage share-error" hidden>
+            <div class="share-error-mark" aria-hidden="true">!</div>
+            <h2 class="share-heading">这次没有保存成功</h2>
+            <p id="shareErrorText" class="share-lead"></p>
+            <div class="share-result-actions">
+              <button id="shareRetry" class="share-primary" type="button">重新生成</button>
+              <button id="shareCancel" class="share-secondary" type="button">返回</button>
+            </div>
+          </div>
+
+          <div id="shareResult" class="share-stage" hidden>
+            <div class="share-kicker">YOUR SHARE POSTER</div>
+            <h2 class="share-heading">分享海报已生成</h2>
+            <div class="share-poster-frame">
+              <img id="sharePoster" alt="圣诞树分享海报，含分享链接和二维码" />
+            </div>
+            <p class="share-result-tip">把海报或链接发给对方，扫码或打开链接即可进入只读网页。</p>
+            <div class="share-link-row">
+              <input id="shareLink" type="text" readonly aria-label="分享链接" />
+              <button id="shareCopy" class="share-copy" type="button">复制链接</button>
+            </div>
+            <div class="share-result-actions">
+              <a id="shareDownload" class="share-secondary" download="christmas-tree-share-poster.png">下载海报</a>
+              <button id="shareAgain" class="share-quiet" type="button">重新生成分享</button>
+            </div>
+            <p class="share-footnote">每次分享都是独立快照；之后继续编辑当前网页不会自动更新已分享页面。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 未授权访问公开地址时的权限提示 -->
+      <section id="shareGate" class="share-gate" aria-hidden="true">
+        <div class="share-gate-aura" aria-hidden="true"></div>
+        <div class="share-gate-card">
+          <div class="share-gate-kicker">A LITTLE CHRISTMAS GIFT</div>
+          <div class="share-gate-star" aria-hidden="true">✦</div>
+          <h1>这份圣诞心意<br />需要分享权限</h1>
+          <p id="shareGateMessage" class="share-gate-message">
+            访问需要分享权限。请使用作者分享的链接，或扫描海报上的二维码打开。
+          </p>
+          <div class="share-gate-rule" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+          <p class="share-gate-note">没有找到有效的分享凭证 · 请向分享者确认链接或二维码</p>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>
