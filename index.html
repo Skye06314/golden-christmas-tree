@@ -41,8 +41,8 @@
         font-size: 16px;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-uMzjR_Zc.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-C_7pGrjb.css">
+    <script type="module" crossorigin src="./assets/index-LsU7NjTH.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Cl7MR0Lt.css">
   </head>
   <body>
     <div id="app">
@@ -351,6 +351,15 @@
         <canvas id="memoryCanvas" aria-label="回忆星河 3D 场景"></canvas>
         <div class="memory-scrim" aria-hidden="true"></div>
         <div class="memory-burst" id="memoryBurst" aria-hidden="true"></div>
+        <div class="memory-album-head">
+          <span class="memory-album-kicker">MEMORY ALBUM</span>
+          <span id="memoryAlbumName" class="memory-album-name">水星相册</span>
+          <span id="memoryAlbumCount" class="memory-album-count">30 / 50 枚</span>
+        </div>
+        <div id="memoryAlbumLoading" class="memory-album-loading" aria-hidden="true">
+          <span class="memory-album-spinner" aria-hidden="true"></span>
+          <span>正在展开相册…</span>
+        </div>
         <div class="memory-actions">
           <button id="memoryAdd" class="memory-action memory-settings-action" type="button" aria-label="打开回忆星河设置" title="回忆星河设置">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -373,13 +382,13 @@
               <div class="memory-import-heading">
                 <p class="memory-import-kicker">MEMORY CONSTELLATION · SETTINGS</p>
                 <h3 id="memoryImportTitle">回忆星河</h3>
-                <p class="memory-import-sub">选择一颗回忆玻璃球，替换照片、编辑文字，或调整整片星河的光球大小。</p>
+                <p class="memory-import-sub">选择一颗回忆玻璃球，替换照片、编辑文字，或调整当前相册的光球大小。</p>
               </div>
               <button id="memoryImportClose" class="memory-import-close" type="button" aria-label="关闭">×</button>
             </div>
             <div class="memory-settings-tabs" role="tablist" aria-label="回忆星河设置页面">
               <button id="memoryTabGallery" class="memory-settings-tab active" type="button" role="tab" aria-selected="true" aria-controls="memoryGalleryPage">
-                照片图集 <span id="memoryTabGalleryCount">50</span>
+                照片图集 <span id="memoryTabGalleryCount">30/50</span>
               </button>
               <button id="memoryTabEdit" class="memory-settings-tab" type="button" role="tab" aria-selected="false" aria-controls="memoryEditPage">
                 添加 / 编辑照片
@@ -390,14 +399,19 @@
                 <div class="memory-panel-section">
                   <div class="memory-panel-section-head">
                     <span class="section-kicker">回忆图集</span>
-                    <span id="memoryGalleryCount" class="memory-panel-count">50 枚</span>
+                    <span id="memoryGalleryCount" class="memory-panel-count">30 / 50 枚</span>
                   </div>
                   <div class="memory-size-row">
                     <span class="memory-size-label">玻璃球大小</span>
                     <input id="memoryOrbSize" class="memory-size-range" type="range" min="60" max="150" step="5" value="100" aria-label="照片玻璃球大小" />
                     <output id="memoryOrbSizeValue" class="memory-size-value">100%</output>
                   </div>
-                  <p class="memory-import-section-help">点击照片进入添加 / 编辑页面；点击右上角 × 可以删减这颗回忆，至少保留 1 颗。</p>
+                  <p class="memory-import-section-help">每个行星相册独立保存、互不影响。点击照片可编辑；点击右上角 × 可删减，至少保留 1 颗；每个相册最多 50 张。</p>
+                  <button id="memoryAddPhoto" class="memory-add-photo" type="button">
+                    <span class="memory-add-photo-plus" aria-hidden="true">＋</span>
+                    <span class="memory-add-photo-text">添加一张回忆</span>
+                    <span class="memory-add-photo-hint">30 / 50</span>
+                  </button>
                   <div id="memoryGalleryGrid" class="memory-gallery-grid" aria-label="回忆星河照片图集"></div>
                 </div>
               </section>
@@ -406,7 +420,7 @@
                   <button id="memoryEditBack" class="memory-edit-back" type="button">← 返回照片图集</button>
                   <div class="memory-panel-section-head">
                     <span class="section-kicker">编辑选中的回忆</span>
-                    <span id="memorySelectedLabel" class="memory-panel-count">第 1 枚 / 50</span>
+                    <span id="memorySelectedLabel" class="memory-panel-count">第 1 枚 / 30</span>
                   </div>
                   <p class="memory-import-upload-help">点击下方照片框即可上传或更换照片</p>
                   <button id="memoryImportPick" class="memory-import-pick" type="button" aria-label="点击上传或更换照片">
@@ -428,7 +442,7 @@
                     <input id="memoryImportDesc" type="text" maxlength="15" placeholder="不超过 15 个字" />
                   </label>
                   <p id="memoryImportCount" class="memory-import-count">0 / 15</p>
-                  <p class="memory-import-note">保存时只会替换选中的那颗玻璃球，照片会继续以粒子光球形态展示，不会新增第 51 颗。</p>
+                  <p class="memory-import-note">保存时只会替换选中的这颗回忆；如需更多照片，请回到图集使用「添加一张回忆」，每个相册最多 50 张。</p>
                 </div>
               </section>
             </div>
@@ -462,6 +476,7 @@
           </div>
         </div>
         <input id="memoryFile" type="file" accept="image/*" hidden />
+        <input id="memoryAddFile" type="file" accept="image/*" hidden />
       </div>
 
       <div id="gestureHud" class="gesture-hud" aria-hidden="true">
@@ -546,10 +561,11 @@
             <div class="share-kicker">SHARE THE MOMENT</div>
             <h2 id="shareHeading" class="share-heading">把这一刻分享出去</h2>
             <p class="share-lead">
-              保存当前主副标题、开场祝福、音乐和回忆星河，生成一个带权限密钥的只读网页，再配上海报发给想分享的人。
+              保存当前主副标题、开场祝福、音乐和 9 个回忆相册（8 颗行星 + 星系中心），生成一个带权限密钥的只读网页，再配上海报发给想分享的人。
             </p>
             <div class="share-summary">
               <span><i>✦</i> <b id="shareSummaryTracks">0</b> 首音乐</span>
+              <span><i>✦</i> <b id="shareSummaryAlbums">9</b> 个相册</span>
               <span><i>✦</i> <b id="shareSummaryPhotos">0</b> 张回忆</span>
               <span><i>✦</i> 只读分享页</span>
             </div>
