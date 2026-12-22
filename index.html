@@ -41,8 +41,8 @@
         font-size: 16px;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-CPeFOPZe.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Cl7MR0Lt.css">
+    <script type="module" crossorigin src="./assets/index-CbAF-w0s.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BWe_sv5E.css">
   </head>
   <body>
     <div id="app">
@@ -54,7 +54,7 @@
       <div id="birthFlash" class="birth-flash" aria-hidden="true"></div>
 
       <!-- 树顶星的屏幕交互热区 -->
-      <button id="starHit" class="star-hit" aria-label="点击树顶星许愿" title="向星星许愿">
+      <button id="starHit" class="star-hit" aria-label="打开许愿墙，向树顶星星许愿" title="许愿墙 · 向星星许愿">
         <span></span>
       </button>
 
@@ -243,17 +243,55 @@
       </aside>
       <div id="panelScrim" class="panel-scrim"></div>
 
-      <!-- 许愿浮层 -->
-      <div id="wishModal" class="modal" aria-hidden="true">
-        <div class="modal-card wish-card">
-          <button id="wishClose" class="modal-close" aria-label="关闭许愿">×</button>
-          <div class="wish-star">✦</div>
-          <div class="modal-kicker">MAKE A WISH</div>
-          <h2>向树顶的星星许个愿</h2>
-          <p class="modal-desc">写下此刻心里最想实现的事，让星光替你收好。</p>
-          <input id="wishInput" class="wish-input" type="text" maxlength="50" placeholder="愿新的一年，平安喜乐…" />
-          <button id="wishSubmit" class="wish-submit">点亮心愿 <span>✦</span></button>
-          <div id="wishHistory" class="wish-history"></div>
+      <!-- 许愿墙 -->
+      <div id="wishModal" class="modal wish-wall-modal" aria-hidden="true">
+        <div class="wish-wall-card" role="dialog" aria-modal="true" aria-labelledby="wishWallTitle">
+          <button id="wishClose" class="wish-wall-close" type="button" aria-label="关闭许愿墙">×</button>
+          <header class="wish-wall-head">
+            <div class="wish-wall-heading">
+              <div class="modal-kicker wish-wall-kicker">MAKE A WISH · WISH WALL</div>
+              <h2 id="wishWallTitle">圣诞许愿墙</h2>
+              <p id="wishWallSubtitle" class="wish-wall-subtitle">把此刻的心愿写在便利贴上，钉在星光里。</p>
+            </div>
+            <div class="wish-wall-stats" aria-live="polite">
+              <div class="wish-wall-total"><b id="wishWallTotal">0</b> 枚心愿</div>
+              <div id="wishWallBreakdown" class="wish-wall-breakdown"></div>
+            </div>
+          </header>
+
+          <section class="wish-composer" aria-label="许下心愿">
+            <div class="wish-composer-paper">
+              <span class="wish-composer-pin" aria-hidden="true"></span>
+              <textarea id="wishInput" class="wish-wall-input" rows="2" maxlength="50" placeholder="愿新的一年，平安喜乐…" aria-label="写下你的心愿"></textarea>
+              <div class="wish-composer-meta">
+                <span class="wish-composer-label">写下此刻的心愿</span>
+                <span id="wishCharCount" class="wish-char-count">0 / 50</span>
+              </div>
+            </div>
+            <div class="wish-composer-action">
+              <p id="wishComposerHint" class="wish-composer-hint">心愿会保存在本机，并随下一次分享出现在许愿墙上。</p>
+              <p id="wishComposerError" class="wish-composer-error" role="alert" hidden></p>
+              <button id="wishSubmit" class="wish-wall-submit" type="button">钉上心愿 <span>✦</span></button>
+            </div>
+          </section>
+
+          <div id="wishWallToolbar" class="wish-wall-toolbar" hidden>
+            <div id="wishWallFilters" class="wish-wall-filters" role="tablist" aria-label="筛选心愿">
+              <button class="wish-filter is-active" type="button" role="tab" aria-selected="true" data-wish-filter="all">全部 <span data-wish-count="all">0</span></button>
+              <button class="wish-filter" type="button" role="tab" aria-selected="false" data-wish-filter="owner">主人的 <span data-wish-count="owner">0</span></button>
+              <button class="wish-filter" type="button" role="tab" aria-selected="false" data-wish-filter="guest">访客的 <span data-wish-count="guest">0</span></button>
+            </div>
+            <span id="wishWallStatus" class="wish-wall-status" role="status" aria-live="polite"></span>
+          </div>
+
+          <div id="wishWallBoard" class="wish-wall-board">
+            <div id="wishWallLights" class="wish-wall-lights" aria-hidden="true"></div>
+            <div id="wishWallNotes" class="wish-wall-notes"></div>
+          </div>
+
+          <footer class="wish-wall-foot">
+            <span id="wishWallFootNote" class="wish-wall-footnote"></span>
+          </footer>
         </div>
       </div>
 
