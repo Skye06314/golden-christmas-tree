@@ -41,8 +41,8 @@
         font-size: 16px;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-CbAF-w0s.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BWe_sv5E.css">
+    <script type="module" crossorigin src="./assets/index-ChC3vXyr.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Du9V8t-W.css">
   </head>
   <body>
     <div id="app">
@@ -119,6 +119,10 @@
         </div>
         <div class="panel-scroll">
           <p id="sharedViewNotice" class="shared-view-notice">只读分享页 · 主副标题、开场祝福、音乐与回忆内容不可修改，其余体验正常可用。</p>
+          <div id="sharedEditActions" class="shared-edit-actions" hidden>
+            <span>音乐与回忆的修改仅保存在你的浏览器中，不会改写原分享。</span>
+            <button id="sharedResetEdits" class="shared-edit-reset" type="button">恢复原分享</button>
+          </div>
           <section class="panel-section">
             <div class="section-kicker">颜色</div>
             <div class="theme-row">
@@ -421,6 +425,10 @@
                 <p class="memory-import-kicker">MEMORY CONSTELLATION · SETTINGS</p>
                 <h3 id="memoryImportTitle">回忆星河</h3>
                 <p class="memory-import-sub">选择一颗回忆玻璃球，替换照片、编辑文字，或调整当前相册的光球大小。</p>
+                <div id="memoryShareBar" class="memory-share-bar" hidden>
+                  <p id="memoryShareNotice" class="memory-share-notice"></p>
+                  <button id="memoryShareReset" class="memory-share-reset" type="button">恢复原分享</button>
+                </div>
               </div>
               <button id="memoryImportClose" class="memory-import-close" type="button" aria-label="关闭">×</button>
             </div>
@@ -599,22 +607,56 @@
             <div class="share-kicker">SHARE THE MOMENT</div>
             <h2 id="shareHeading" class="share-heading">把这一刻分享出去</h2>
             <p class="share-lead">
-              保存当前主副标题、开场祝福、音乐和 9 个回忆相册（8 颗行星 + 星系中心），生成一个带权限密钥的只读网页，再配上海报发给想分享的人。
+              保存当前主副标题、开场祝福、音乐和 9 个回忆相册（8 颗行星 + 星系中心），选择分享版本，生成带权限密钥的网页，再配上海报发给想分享的人。
             </p>
+            <div class="share-mode-grid" role="radiogroup" aria-label="选择分享版本">
+              <label class="share-mode-card is-selected">
+                <input class="share-mode-input" type="radio" name="shareMode" value="readonly" checked />
+                <span class="share-mode-check" aria-hidden="true">✓</span>
+                <span class="share-mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+                </span>
+                <span class="share-mode-badge">只读版</span>
+                <span class="share-mode-title">只读分享</span>
+                <span class="share-mode-desc">适合安静欣赏。访客可浏览、许愿、播放音乐，但不能修改音乐与回忆照片。</span>
+                <span class="share-mode-perms">
+                  <span class="is-allowed">✓ 浏览 · 许愿 · 播放音乐</span>
+                  <span class="is-locked">✕ 音乐编辑 / 上传 / 删除</span>
+                  <span class="is-locked">✕ 回忆星河照片编辑</span>
+                </span>
+                <span class="share-mode-note">主副标题与开场文字始终只读</span>
+              </label>
+              <label class="share-mode-card">
+                <input class="share-mode-input" type="radio" name="shareMode" value="editable" />
+                <span class="share-mode-check" aria-hidden="true">✓</span>
+                <span class="share-mode-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5 4 20Z" /><path d="m13.5 7.5 3 3" /><path d="M19 3.5v3M17.5 5h3" /></svg>
+                </span>
+                <span class="share-mode-badge">可编辑版</span>
+                <span class="share-mode-title">可编辑音乐与回忆</span>
+                <span class="share-mode-desc">邀请朋友一起布置。访客可更换音乐、编辑与添加回忆照片，主副标题与开场文字保持原文。</span>
+                <span class="share-mode-perms">
+                  <span class="is-allowed">✓ 更换 / 上传 / 编辑音乐</span>
+                  <span class="is-allowed">✓ 添加 / 替换 / 删除回忆照片</span>
+                  <span class="is-locked">✕ 主副标题与开场文字</span>
+                </span>
+                <span class="share-mode-note">访客修改仅保存在访客自己的浏览器中，不会改写原分享</span>
+              </label>
+            </div>
             <div class="share-summary">
               <span><i>✦</i> <b id="shareSummaryTracks">0</b> 首音乐</span>
               <span><i>✦</i> <b id="shareSummaryAlbums">9</b> 个相册</span>
               <span><i>✦</i> <b id="shareSummaryPhotos">0</b> 张回忆</span>
-              <span><i>✦</i> 只读分享页</span>
+              <span><i>✦</i> <span id="shareSummaryMode">只读分享页</span></span>
             </div>
-            <p class="share-lock-note">
+            <p id="shareModeNote" class="share-lock-note">
               访客可以正常浏览圣诞树、星河与回忆，并互动、许愿、播放音乐；但无法修改主副标题、开场祝福、音乐与回忆星河图片。
             </p>
             <button id="shareStart" class="share-primary" type="button">
               <span class="share-primary-star">✦</span>
-              保存并生成分享海报
+              <span id="shareStartLabel">生成只读分享与海报</span>
             </button>
-            <p class="share-footnote">分享链接内含独立权限密钥；没有链接或二维码的人无法打开这份快照。</p>
+            <p class="share-footnote">两种版本都通过带独立权限密钥的链接打开；没有链接或二维码的人无法查看这份快照。</p>
           </div>
 
           <div id="shareWorking" class="share-stage share-working" hidden>
@@ -636,10 +678,11 @@
           <div id="shareResult" class="share-stage" hidden>
             <div class="share-kicker">YOUR SHARE POSTER</div>
             <h2 class="share-heading">分享海报已生成</h2>
+            <div id="shareResultMode" class="share-result-mode">只读分享 · 仅查看</div>
             <div class="share-poster-frame">
               <img id="sharePoster" alt="圣诞树分享海报，含分享链接和二维码" />
             </div>
-            <p class="share-result-tip">把海报或链接发给对方，扫码或打开链接即可进入只读网页。</p>
+            <p id="shareResultTip" class="share-result-tip">把海报或链接发给对方，扫码或打开链接即可进入只读网页。</p>
             <div class="share-link-row">
               <input id="shareLink" type="text" readonly aria-label="分享链接" />
               <button id="shareCopy" class="share-copy" type="button">复制链接</button>
@@ -648,7 +691,7 @@
               <a id="shareDownload" class="share-secondary" download="christmas-tree-share-poster.png">下载海报</a>
               <button id="shareAgain" class="share-quiet" type="button">重新生成分享</button>
             </div>
-            <p class="share-footnote">每次分享都是独立快照；之后继续编辑当前网页不会自动更新已分享页面。</p>
+            <p id="shareResultFoot" class="share-footnote">每次分享都是独立快照；之后继续编辑当前网页不会自动更新已分享页面。</p>
           </div>
         </div>
       </div>
