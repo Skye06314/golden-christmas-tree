@@ -45,8 +45,8 @@
         font-size: 16px;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-isQbSZEN.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CWaro6ik.css">
+    <script type="module" crossorigin src="./assets/index-CQuqx6ls.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CufRV8Z-.css">
   </head>
   <body>
     <div id="app">
@@ -87,6 +87,13 @@
           <button id="fullBtn" class="icon-btn" aria-label="全屏" title="全屏">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
+            </svg>
+          </button>
+          <button id="versionsBtn" class="icon-btn versions-btn" aria-label="打开版本管理" title="版本管理 · 我的版本">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3 3 8l9 5 9-5-9-5Z" />
+              <path d="m3 12 9 5 9-5" />
+              <path d="m3 16 9 5 9-5" />
             </svg>
           </button>
           <button id="shareBtn" class="icon-btn" aria-label="生成分享海报" title="分享">
@@ -562,7 +569,7 @@
               <div class="memory-batch-edit-card memory-reset-card">
                 <p class="memory-batch-edit-kicker">RESET TO DEFAULT</p>
                 <h4 id="memoryResetTitle">恢复默认回忆星河？</h4>
-                <p class="memory-reset-lead">把相册恢复为 30 张默认回忆与默认玻璃球大小。当前照片不会删除：会先存入本机备份，之后可随时「恢复上次自定义」。</p>
+                <p class="memory-reset-lead">把相册恢复为 30 张默认回忆与默认玻璃球大小。当前照片不会删除：会先存入本机备份，之后可随时「恢复上次自定义」；恢复前还会自动把当前整页保存为一个版本，旧版可在顶栏「版本」里重新载入。</p>
                 <div class="memory-reset-options" role="radiogroup" aria-label="恢复范围">
                   <label class="memory-reset-option">
                     <input type="radio" name="memoryResetScope" value="all" checked />
@@ -725,6 +732,17 @@
               <span><i>✦</i> <b id="shareSummaryPhotos">0</b> 张回忆</span>
               <span><i>✦</i> <span id="shareSummaryMode">只读分享页</span></span>
             </div>
+            <div class="share-version-box">
+              <div class="share-version-head">
+                <span class="share-version-title">✦ 我的版本</span>
+                <button id="shareOpenVersions" class="share-version-link" type="button">查看全部版本 →</button>
+              </div>
+              <label class="share-version-check">
+                <input id="shareSaveVersion" type="checkbox" checked />
+                <span>分享成功后保存为我的版本，之后可随时载入修改</span>
+              </label>
+              <input id="shareVersionName" class="share-version-name" type="text" maxlength="40" placeholder="给这一版起个名字（可选，如：初雪版）" aria-label="这一版的版本名称" />
+            </div>
             <p id="shareModeNote" class="share-lock-note">
               访客可以正常浏览圣诞树、星河与回忆，并互动、许愿、播放音乐；但无法修改主副标题、开场祝福、音乐与回忆星河图片。
             </p>
@@ -763,12 +781,42 @@
               <input id="shareLink" type="text" readonly aria-label="分享链接" />
               <button id="shareCopy" class="share-copy" type="button">复制链接</button>
             </div>
+            <div id="shareResultVersion" class="share-result-version" hidden>
+              <span id="shareResultVersionText"></span>
+              <button id="shareResultVersions" class="share-result-version-btn" type="button">查看我的版本</button>
+            </div>
             <div class="share-result-actions">
               <a id="shareDownload" class="share-secondary" download="christmas-tree-share-poster.png">下载海报</a>
               <button id="shareAgain" class="share-quiet" type="button">重新生成分享</button>
             </div>
             <p id="shareResultFoot" class="share-footnote">每次分享都是独立快照；之后继续编辑当前网页不会自动更新已分享页面。</p>
           </div>
+        </div>
+      </div>
+
+      <!-- 我的版本：作者本机整页快照 -->
+      <div id="versionsModal" class="modal versions-modal" aria-hidden="true">
+        <div class="modal-card versions-shell" role="dialog" aria-modal="true" aria-labelledby="versionsHeading">
+          <button id="versionsClose" class="modal-close" type="button" aria-label="关闭版本管理">×</button>
+          <div class="versions-head">
+            <div class="share-kicker">MY LITTLE EDITIONS</div>
+            <h2 id="versionsHeading" class="versions-heading">我的版本</h2>
+            <p class="versions-lead">
+              每一版都完整保存在这台电脑里。分享当前页面或恢复默认前，会自动留存当时的一版；点击「载入编辑」就能回到那一版继续修改，旧版不会被覆盖。
+            </p>
+          </div>
+          <div class="versions-save-row">
+            <input id="versionNameInput" class="versions-name-input" type="text" maxlength="40" placeholder="给这一版起个名字（可选，如：初雪版）" aria-label="新版本名称" />
+            <button id="versionSaveBtn" class="versions-save-btn" type="button"><span aria-hidden="true">＋</span> 保存当前为版本</button>
+          </div>
+          <div class="versions-toolbar">
+            <span id="versionsCount" class="versions-count">0 个版本</span>
+            <span class="versions-toolbar-note">载入或恢复默认前会先自动保存当前编辑 · 版本不会自动删除</span>
+          </div>
+          <div id="versionsList" class="versions-list" aria-live="polite"></div>
+          <p class="versions-footnote">
+            版本只保存在这台电脑的浏览器中，不会上传到分享链接；清理浏览器站点数据会一并清除本地版本。每一次分享仍会生成独立快照。
+          </p>
         </div>
       </div>
 
