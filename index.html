@@ -10,6 +10,8 @@
     />
     <title>为你点亮一棵圣诞树 · Golden Christmas</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
     <style>
       /* 首屏启动保护：外部样式与 JS 尚未就绪时只显示纯色加载层，避免设置面板等未样式化内容闪现。 */
       html.boot-loading,
@@ -41,8 +43,8 @@
         font-size: 16px;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-cqrIAoF6.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CUKUCnDL.css">
+    <script type="module" crossorigin src="./assets/index-C3Lx0nmf.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CWaro6ik.css">
   </head>
   <body>
     <div id="app">
@@ -385,7 +387,7 @@
       <div id="toast" class="toast" aria-live="polite"></div>
       <div id="loading" class="loading">
         <span class="loading-star">✦</span>
-        <span>正在收集星光…</span>
+        <span id="loadingText">正在收集星光…</span>
       </div>
 
       <!-- 行星照片星河 -->
@@ -774,14 +776,57 @@
         <div class="share-gate-card">
           <div class="share-gate-kicker">A LITTLE CHRISTMAS GIFT</div>
           <div class="share-gate-star" aria-hidden="true">✦</div>
-          <h1>这份圣诞心意<br />需要分享权限</h1>
+          <h1 id="shareGateTitle">这份圣诞心意<br />需要分享权限</h1>
           <p id="shareGateMessage" class="share-gate-message">
             访问需要分享权限。请使用作者分享的链接，或扫描海报上的二维码打开。
           </p>
           <div class="share-gate-rule" aria-hidden="true"><span></span><i>✦</i><span></span></div>
-          <p class="share-gate-note">没有找到有效的分享凭证 · 请向分享者确认链接或二维码</p>
+          <p id="shareGateNote" class="share-gate-note">没有找到有效的分享凭证 · 请向分享者确认链接或二维码</p>
+          <button id="shareGateRetry" class="share-gate-retry" type="button" hidden>重新读取这份心意</button>
         </div>
       </section>
     </div>
+    <script>
+      /* 分享快照启动预取：在模块 JS/CSS 下载期间先去同一 Pages 源上的 shares/ 镜像取密文，
+         并把结果放进 Cache Storage 供下次即时打开。只在 URL 带有合法分享 id + key 时运行。 */
+      (function () {
+        try {
+          var params = new URLSearchParams(String(location.hash || '').replace(/^#/, ''));
+          var id = params.get('share');
+          var key = params.get('key');
+          if (!id || !key || !/^[a-f0-9]{24}$/.test(id) || !/^[A-Za-z0-9_-]{43}$/.test(key)) return;
+          var slot = { id: id };
+          window.__xmasSharePreload = slot;
+          var status = document.getElementById('loadingText');
+          if (status) status.textContent = '正在取回这份圣诞心意…';
+          var base = location.href.split('#')[0];
+          var cacheUrl = new URL('__xmas-share-cache__/' + id + '.bin', base).href;
+          var mirrorUrl = new URL('shares/' + id + '.bin', base).href;
+          function fetchMirror() {
+            slot.promise = fetch(mirrorUrl, { cache: 'no-store' })
+              .then(function (response) { return response.ok ? response.arrayBuffer() : null; })
+              .catch(function () { return null; });
+          }
+          if ('caches' in window) {
+            caches.open('xmas-share-bin-v1')
+              .then(function (cache) { return cache.match(cacheUrl); })
+              .then(function (cached) {
+                if (cached) {
+                  return cached.arrayBuffer().then(function (buffer) {
+                    slot.buffer = new Uint8Array(buffer);
+                    if (status) status.textContent = '正在展开这份圣诞心意…';
+                  });
+                }
+                fetchMirror();
+              })
+              .catch(fetchMirror);
+          } else {
+            fetchMirror();
+          }
+        } catch (error) {
+          /* 预取失败不影响正式读取流程 */
+        }
+      })();
+    </script>
   </body>
 </html>
