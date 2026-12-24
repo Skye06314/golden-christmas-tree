@@ -12,6 +12,8 @@
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+    <link rel="preconnect" href="https://gcore.jsdelivr.net" crossorigin />
+    <link rel="preconnect" href="https://jsd.onmicrosoft.cn" crossorigin />
     <style>
       /* 首屏启动保护：外部样式与 JS 尚未就绪时只显示纯色加载层，避免设置面板等未样式化内容闪现。 */
       html.boot-loading,
@@ -43,7 +45,7 @@
         font-size: 16px;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-C3Lx0nmf.js"></script>
+    <script type="module" crossorigin src="./assets/index-BUmqAL9G.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-CWaro6ik.css">
   </head>
   <body>
@@ -802,10 +804,51 @@
           var base = location.href.split('#')[0];
           var cacheUrl = new URL('__xmas-share-cache__/' + id + '.bin', base).href;
           var mirrorUrl = new URL('shares/' + id + '.bin', base).href;
-          function fetchMirror() {
-            slot.promise = fetch(mirrorUrl, { cache: 'no-store' })
-              .then(function (response) { return response.ok ? response.arrayBuffer() : null; })
-              .catch(function () { return null; });
+          function startFastRace() {
+            var ghPath = 'Skye06314/golden-christmas-tree@shares/shares/' + id + '.bin';
+            var urls = [
+              mirrorUrl,
+              'https://gcore.jsdelivr.net/gh/' + ghPath,
+              'https://jsd.onmicrosoft.cn/gh/' + ghPath,
+              'https://cdn.jsdelivr.net/gh/' + ghPath,
+            ];
+            var controllers = [];
+            slot.promise = new Promise(function (resolve) {
+              var done = false;
+              var left = urls.length;
+              function finish(bytes) {
+                if (done) return;
+                done = true;
+                controllers.forEach(function (controller) {
+                  try { controller.abort(); } catch (error) { /* ignore */ }
+                });
+                resolve(bytes);
+              }
+              urls.forEach(function (url) {
+                var controller = new AbortController();
+                controllers.push(controller);
+                var timer = setTimeout(function () {
+                  try { controller.abort(); } catch (error) { /* ignore */ }
+                }, 16000);
+                fetch(url, { cache: 'no-store', signal: controller.signal })
+                  .then(function (response) {
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return response.arrayBuffer();
+                  })
+                  .then(function (buffer) {
+                    var bytes = new Uint8Array(buffer);
+                    if (bytes.length < 18 || bytes[0] !== 0x47 || bytes[1] !== 0x58 || bytes[2] !== 0x43 || bytes[3] !== 0x53 || bytes[4] !== 0x31) {
+                      throw new Error('invalid share envelope');
+                    }
+                    finish(bytes);
+                  })
+                  .catch(function () {
+                    left -= 1;
+                    if (left <= 0) finish(null);
+                  })
+                  .finally(function () { clearTimeout(timer); });
+              });
+            });
           }
           if ('caches' in window) {
             caches.open('xmas-share-bin-v1')
@@ -817,11 +860,11 @@
                     if (status) status.textContent = '正在展开这份圣诞心意…';
                   });
                 }
-                fetchMirror();
+                startFastRace();
               })
-              .catch(fetchMirror);
+              .catch(startFastRace);
           } else {
-            fetchMirror();
+            startFastRace();
           }
         } catch (error) {
           /* 预取失败不影响正式读取流程 */
