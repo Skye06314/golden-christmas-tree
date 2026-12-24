@@ -41,8 +41,8 @@
         font-size: 16px;
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-IenKwA-F.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-D27W9oyr.css">
+    <script type="module" crossorigin src="./assets/index-cqrIAoF6.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CUKUCnDL.css">
   </head>
   <body>
     <div id="app">
@@ -453,12 +453,28 @@
                     <input id="memoryOrbSize" class="memory-size-range" type="range" min="50" max="150" step="1" value="100" aria-label="照片玻璃球大小" />
                     <output id="memoryOrbSizeValue" class="memory-size-value">100%</output>
                   </div>
-                  <p class="memory-import-section-help">每个行星相册独立保存、互不影响。点击照片可编辑；点击右上角 × 可删减，至少保留 1 颗；每个相册最多 50 张。</p>
+                  <p class="memory-import-section-help">每个行星相册独立保存、互不影响。可一次选择或拖入多张照片；点击照片可编辑，点击右上角 × 可删减；每个相册至少保留 1 颗、最多 50 张。</p>
                   <button id="memoryAddPhoto" class="memory-add-photo" type="button">
                     <span class="memory-add-photo-plus" aria-hidden="true">＋</span>
-                    <span class="memory-add-photo-text">添加一张回忆</span>
-                    <span class="memory-add-photo-hint">30 / 50</span>
+                    <span class="memory-add-photo-text">添加照片</span>
+                    <span class="memory-add-photo-hint">可多选 · 30 / 50</span>
                   </button>
+                  <div class="memory-gallery-tools">
+                    <button id="memoryBatchToggle" class="memory-tool-btn" type="button" aria-pressed="false">☑ 批量选择</button>
+                    <button id="memoryResetDefault" class="memory-tool-btn" type="button">↺ 恢复默认</button>
+                    <span class="memory-gallery-tools-hint">支持多选 / 拖入上传 · 批量选择后可替换 / 编辑信息 / 删除</span>
+                  </div>
+                  <div id="memoryBatchBar" class="memory-batch-bar" hidden>
+                    <span id="memoryBatchCount" class="memory-batch-count">已选 0 张</span>
+                    <div class="memory-batch-actions">
+                      <button id="memoryBatchSelectAll" class="memory-batch-btn" type="button">全选</button>
+                      <button id="memoryBatchClear" class="memory-batch-btn" type="button">清空</button>
+                      <button id="memoryBatchReplace" class="memory-batch-btn" type="button">批量替换照片</button>
+                      <button id="memoryBatchEdit" class="memory-batch-btn" type="button">批量编辑信息</button>
+                      <button id="memoryBatchDelete" class="memory-batch-btn danger" type="button">批量删除</button>
+                      <button id="memoryBatchDone" class="memory-batch-btn primary" type="button">完成</button>
+                    </div>
+                  </div>
                   <div id="memoryGalleryGrid" class="memory-gallery-grid" aria-label="回忆星河照片图集"></div>
                 </div>
               </section>
@@ -489,7 +505,7 @@
                     <input id="memoryImportDesc" type="text" maxlength="15" placeholder="不超过 15 个字" />
                   </label>
                   <p id="memoryImportCount" class="memory-import-count">0 / 15</p>
-                  <p class="memory-import-note">保存时只会替换选中的这颗回忆；如需更多照片，请回到图集使用「添加一张回忆」，每个相册最多 50 张。</p>
+                  <p class="memory-import-note">保存时只会替换选中的这颗回忆；如需更多照片，请回到图集使用「添加照片」（支持多选），每个相册最多 50 张。</p>
                 </div>
               </section>
             </div>
@@ -505,6 +521,60 @@
               <div class="memory-delete-actions">
                 <button id="memoryDeleteCancel" class="memory-delete-cancel" type="button">取消</button>
                 <button id="memoryDeleteConfirmBtn" class="memory-delete-ok" type="button">删除</button>
+              </div>
+            </div>
+            <div id="memoryBatchEditDialog" class="memory-batch-edit" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="memoryBatchEditTitle">
+              <div class="memory-batch-edit-card">
+                <div class="memory-batch-edit-head">
+                  <div>
+                    <p class="memory-batch-edit-kicker">BATCH EDIT</p>
+                    <h4 id="memoryBatchEditTitle">批量编辑照片信息</h4>
+                    <p id="memoryBatchEditCount" class="memory-batch-edit-sub">已选 0 张 · 勾选字段后统一覆盖</p>
+                  </div>
+                  <button id="memoryBatchEditClose" class="memory-batch-edit-close" type="button" aria-label="关闭批量编辑">×</button>
+                </div>
+                <div class="memory-batch-edit-body">
+                  <label class="memory-batch-field">
+                    <span class="memory-batch-field-head"><input id="memoryBatchTimeEnable" type="checkbox" /> 拍摄时间</span>
+                    <input id="memoryBatchTimeInput" type="datetime-local" disabled />
+                  </label>
+                  <label class="memory-batch-field">
+                    <span class="memory-batch-field-head"><input id="memoryBatchPlaceEnable" type="checkbox" /> 拍摄地点</span>
+                    <input id="memoryBatchPlaceInput" type="text" maxlength="30" placeholder="例如：哈尔滨 · 中央大街" disabled />
+                  </label>
+                  <label class="memory-batch-field">
+                    <span class="memory-batch-field-head"><input id="memoryBatchDescEnable" type="checkbox" /> 一句话描述</span>
+                    <input id="memoryBatchDescInput" type="text" maxlength="15" placeholder="不超过 15 个字" disabled />
+                  </label>
+                  <p class="memory-batch-edit-note">勾选的字段会统一覆盖到所有已选照片；留空会清空该字段，未勾选的字段保持原样。</p>
+                </div>
+                <div class="memory-batch-edit-actions">
+                  <button id="memoryBatchEditCancel" class="memory-batch-btn" type="button">取消</button>
+                  <button id="memoryBatchEditApply" class="memory-batch-btn primary" type="button">应用到已选照片</button>
+                </div>
+              </div>
+            </div>
+            <div id="memoryResetDialog" class="memory-batch-edit memory-reset-dialog" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="memoryResetTitle">
+              <div class="memory-batch-edit-card memory-reset-card">
+                <p class="memory-batch-edit-kicker">RESET TO DEFAULT</p>
+                <h4 id="memoryResetTitle">恢复默认回忆星河？</h4>
+                <p class="memory-reset-lead">把相册恢复为 30 张默认回忆与默认玻璃球大小。当前照片不会删除：会先存入本机备份，之后可随时「恢复上次自定义」。</p>
+                <div class="memory-reset-options" role="radiogroup" aria-label="恢复范围">
+                  <label class="memory-reset-option">
+                    <input type="radio" name="memoryResetScope" value="all" checked />
+                    <span><b>全部 9 个相册</b><small>所有相册回到默认 30 张</small></span>
+                  </label>
+                  <label class="memory-reset-option">
+                    <input type="radio" name="memoryResetScope" value="current" />
+                    <span><b>仅当前相册</b><small id="memoryResetCurrentName">水星相册</small></span>
+                  </label>
+                </div>
+                <p id="memoryResetArchiveInfo" class="memory-reset-archive-info" hidden></p>
+                <div class="memory-reset-actions">
+                  <button id="memoryRestoreArchive" class="memory-batch-btn" type="button" hidden>恢复上次自定义</button>
+                  <button id="memoryResetCancel" class="memory-batch-btn" type="button">取消</button>
+                  <button id="memoryResetApply" class="memory-batch-btn danger" type="button">恢复默认</button>
+                </div>
               </div>
             </div>
           </div>
@@ -523,7 +593,8 @@
           </div>
         </div>
         <input id="memoryFile" type="file" accept="image/*" hidden />
-        <input id="memoryAddFile" type="file" accept="image/*" hidden />
+        <input id="memoryAddFile" type="file" accept="image/*" multiple hidden />
+        <input id="memoryBatchFile" type="file" accept="image/*" multiple hidden />
       </div>
 
       <div id="gestureHud" class="gesture-hud" aria-hidden="true">
